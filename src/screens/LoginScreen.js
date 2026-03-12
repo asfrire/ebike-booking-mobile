@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api from '../services/api';
@@ -35,7 +36,20 @@ const LoginScreen = ({ navigation }) => {
       const result = await api.login(email, password);
       
       if (result.success) {
-        navigation.replace('Home');
+        // Navigate based on user role from the response
+        const userRole = result.data.user?.role || 'customer';
+        switch (userRole) {
+          case 'admin':
+            navigation.replace('AdminDashboard');
+            break;
+          case 'rider':
+            navigation.replace('RiderDashboard');
+            break;
+          case 'customer':
+          default:
+            navigation.replace('CustomerDashboard');
+            break;
+        }
       } else {
         Alert.alert('Error', result.error || 'Login failed. Please try again.');
       }
@@ -89,9 +103,12 @@ const LoginScreen = ({ navigation }) => {
               onPress={handleLogin}
               disabled={isLoading}
             >
-              <Text style={styles.buttonText}>
-                {isLoading ? 'Signing In...' : 'Sign In'}
-              </Text>
+              <View style={styles.buttonContent}>
+                {isLoading && <ActivityIndicator size="small" color="#ffffff" />}
+                <Text style={styles.buttonText}>
+                  {isLoading ? 'Signing In...' : 'Sign In'}
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <TouchableOpacity 
@@ -166,7 +183,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
-    marginTop: 8,
+  },
+  buttonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonDisabled: {
     backgroundColor: '#bdc3c7',

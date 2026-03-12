@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import api from '../services/api';
 
-const HomeScreen = ({ navigation }) => {
+const HomeScreen = ({ navigation, route }) => {
   const [userData, setUserData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -48,7 +48,7 @@ const HomeScreen = ({ navigation }) => {
               navigation.replace('Login');
             } catch (error) {
               console.error('Logout error:', error);
-              // Even if API logout fails, navigate to login
+              // Even if logout request fails, navigate to login
               navigation.replace('Login');
             }
           },
@@ -74,6 +74,44 @@ const HomeScreen = ({ navigation }) => {
     Alert.alert('Settings', 'Settings feature coming soon!');
   };
 
+  // Get user role to show appropriate dashboard info
+  const getUserRole = () => {
+    if (userData) {
+      return userData.role;
+    }
+    return 'customer'; // fallback
+  };
+
+  const getDashboardInfo = () => {
+    const role = getUserRole();
+    switch (role) {
+      case 'admin':
+        return {
+          title: 'Admin Dashboard',
+          subtitle: 'Manage the entire e-bike system',
+          features: ['User Management', 'Booking Management', 'System Analytics', 'Revenue Tracking']
+        };
+      case 'rider':
+        return {
+          title: 'Rider Dashboard',
+          subtitle: 'Manage your rides and earnings',
+          features: ['Active Bookings', 'Route Management', 'Earnings Overview', 'Performance Stats']
+        };
+      case 'customer':
+        return {
+          title: 'Customer Dashboard',
+          subtitle: 'Book and manage your rides',
+          features: ['Book New Ride', 'My Bookings', 'Payment History', 'Profile Settings']
+        };
+      default:
+        return {
+          title: 'Welcome',
+          subtitle: 'E-Bike Booking System',
+          features: ['Book New Ride', 'My Bookings', 'Support', 'Settings']
+        };
+    }
+  };
+
   if (isLoading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -84,14 +122,17 @@ const HomeScreen = ({ navigation }) => {
     );
   }
 
+  const dashboardInfo = getDashboardInfo();
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.header}>
-          <Text style={styles.title}>Welcome!</Text>
-          <Text style={styles.subtitle}>
-            {userData ? `Hello, ${userData.name}!` : 'E-Bike Booking System'}
-          </Text>
+          <Text style={styles.title}>{dashboardInfo.title}</Text>
+          <Text style={styles.subtitle}>{dashboardInfo.subtitle}</Text>
+          {userData && (
+            <Text style={styles.welcomeText}>Welcome, {userData.name}!</Text>
+          )}
         </View>
 
         <View style={styles.content}>
@@ -111,6 +152,24 @@ const HomeScreen = ({ navigation }) => {
             >
               <Text style={styles.actionButtonText}>📋 My Bookings</Text>
             </TouchableOpacity>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Your Role</Text>
+            <View style={styles.roleContainer}>
+              <Text style={styles.roleText}>{getUserRole()?.toUpperCase()}</Text>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Available Features</Text>
+            <View style={styles.featuresContainer}>
+              {dashboardInfo.features.map((feature, index) => (
+                <View key={index} style={styles.featureItem}>
+                  <Text style={styles.featureText}>• {feature}</Text>
+                </View>
+              ))}
+            </View>
           </View>
 
           <View style={styles.card}>
@@ -216,6 +275,35 @@ const styles = StyleSheet.create({
   },
   logoutButtonText: {
     color: '#ffffff',
+  },
+welcomeText: {
+    fontSize: 16,
+    color: '#7f8c8d',
+    marginBottom: 8,
+  },
+  roleContainer: {
+    backgroundColor: '#3498db',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  roleText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  featuresContainer: {
+    gap: 8,
+  },
+  featureItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  featureText: {
+    fontSize: 14,
+    color: '#7f8c8d',
+    marginLeft: 8,
   },
 });
 
